@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Neon Rush: Block Escape</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no" />
+<style>
+:root {
+  --accent: #22ffe6;
+  --glass: rgba(26,38,61,.82);
+  --glass-blur: rgba(35,55,72,0.82);
+  --border: rgba(46,255,219,0.32);
+  --btn-bg: linear-gradient(90deg,#25ffe0 22%,#8ffff6 97%);
+}
+body,html {
+  margin: 0; padding: 0; width: 100vw; height: 100vh; overflow: hidden;
+  font-family: 'Segoe UI', 'Rubik', Arial, sans-serif; background: #161c2b;
+  background: linear-gradient(120deg,#101a2b 0%,#285c7b 111%);
+}
+body::after {
+  /* Subtle moving neon overlay */
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:1;
+  background: radial-gradient(ellipse 74% 32% at 80% 10%, #2fffef31 0%,transparent 100%);
+  animation:glowMove 8s alternate infinite linear;
+}
+@keyframes glowMove {
+  to {background: radial-gradient(ellipse 88% 48% at 8% 93%, #14ffe514 0%,transparent 98%);}
+}
+.menuBox, .centerBox, .loadingBox {
+  background: var(--glass-blur);
+  border-radius: 29px;
+  box-shadow: 0 12px 60px #15fdff51, 0 2px 19px #233a5630;
+  border: 2.8px solid var(--border);
+  backdrop-filter: blur(18px);
+  padding: 42px 7vw; max-width:92vw; text-align:center;
+  margin:0 auto;animation:fadeup 1s;
+}
+@keyframes fadeup {from{opacity:0;transform:translateY(35px);}to{opacity:1;}}
+h1 {
+  color: var(--accent); font-size: 2.6em; font-family:'Rubik',sans-serif;
+  letter-spacing: .17em; text-shadow:0 2px 33px #2fffefbb,0 1px 12px #ffffff90;
+  margin-bottom:.19em;
+}
+.menu-btn {
+  font-size: 1.19em; padding: 18px 8vw; min-width:140px; margin:1.13em 0;
+  font-weight:700;border-radius:1em;outline:none;box-shadow:0 3px 22px #22ffe081;
+  background: var(--btn-bg);color: #102840;border:none;letter-spacing:.06em;transition:.18s;
+  cursor:pointer;
+}
+.menu-btn:hover,.menu-btn:focus {
+  background:linear-gradient(90deg,#38ffe9,#b3f6fd 100%);
+  color:#0a4569;transform:scale(1.048);
+  box-shadow:0 7px 22px #13ffe059;
+}
+#gameCanvas {
+  background: #13223b; display: none;
+  border: 3.5px solid #1dfbe7a0;border-radius: 18px;
+  box-shadow:0 7px 60px #1bfff290,0 1px 8px #10ffa845;
+  max-width:94vw;max-height:60vw; width:448px;height:536px;margin:23px auto 0 auto;
+  transition:.21s box-shadow;
+}
+#hud {
+  position:fixed;top:14px;left:0;right:0;text-align:center;z-index:20;pointer-events:none;
+  color:#2ffefc;font-weight:700;text-shadow:0 2px 16px #13ffed87;
+  font-size:1.2em;letter-spacing:0.04em;mix-blend-mode: lighten;transition:.2s;
+}
+#pauseBtn {
+  position:fixed;top:21px;right:29px;z-index:30;outline:none;
+  background:transparent;border:none;font-size:2.4em;cursor:pointer;
+  color:#30f3f8e0;transition:.17s;
+  text-shadow: 0 2px 18px #29fff4bb;
+}
+#pauseBtn:hover,#pauseBtn:focus {color:#fff;}
+#pauseOverlay {
+  display:none;position:fixed;inset:0;z-index:60;backdrop-filter:blur(13px);
+  background:rgba(8,18,38,0.62);align-items:center;justify-content:center;
+  color:#17faff;font-size:2.27em;text-shadow:0 2px 61px #16ffe099;
+  font-weight:700;letter-spacing:.16em;flex-direction:column;
+}
+/* Loading spinner */
+#loading {
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:50;
+  background: linear-gradient(107deg, #102036 0%, #182c46 80%);
+  animation:fadeup 1s;
+}
+.loadingBox {
+  padding: 65px 6vw 52px;min-width:200px;
+}
+.spinner {
+  width:80px;height:80px;border-radius:50%;border:7.5px solid #15375863;
+  border-top:7.5px solid var(--accent);
+  animation:sp1 .80s infinite linear; box-shadow:0 0 30px #26fff566;
+  margin-bottom:30px;display:block;
+}
+@keyframes sp1 {to{transform:rotate(360deg);}}
+.loadingLogo {
+  font-size:2.1em;letter-spacing:.22em;color:#26fff6;text-shadow:0 10px 26px #42ffe6a7;
+  font-family:'Rubik',Segoe UI,sans-serif;
+  font-weight:900;margin-bottom:18px;
+}
+@media (max-width:650px){
+  .centerBox,.menuBox,.loadingBox{max-width:96vw;padding:31px 4vw;}
+  h1{font-size:2.05em;}
+  #gameCanvas{width:97vw;height:92vw;}
+}
+@media (max-width:480px){
+  .centerBox,.menuBox,.loadingBox{padding:19px 2.5vw;}
+  .loadingLogo{font-size:1.4em;}
+}
+@media (max-width:600px){
+  #hud{font-size:1.1em;}
+}
+</style>
+</head>
+<body>
+<!-- Modern Loading Screen -->
+<div id="loading">
+  <div class="loadingBox">
+    <div class="spinner"></div>
+    <div class="loadingLogo">NEON RUSH</div>
+    <div style="color:#85fff2;text-shadow:0 0 14px #25fcf071;margin-top:.20em;">Block Escape</div>
+    <div style="font-size:.93em;color:#cdfcffb0;margin-top:2.1em;letter-spacing:.12em;">Loading game...</div>
+  </div>
+</div>
+<!-- Home Screen -->
+<div id="home" class="centerBox" style="display:none;">
+  <h1>Neon Rush<br><span style="font-size:.48em;letter-spacing:.07em;color:#2afff3;">Block Escape</span></h1>
+  <div style="margin:.7em 0 1.8em 0;color:#ccfffcba;font-size:1.13em;">
+    Dodge neon obstacles. Can you set a new record?
+  </div>
+  <button class="menu-btn" id="startGameBtn">Start Game</button>
+  <button class="menu-btn" id="howBtn">How to Play</button>
+</div>
+<!-- How To Play -->
+<div id="howto" class="centerBox" style="display:none;">
+  <h2>How To Play</h2>
+  <ul style="text-align:left;line-height:1.40em;color:#bfffef;margin-bottom:1.3em;">
+    <li>Use <b>←, →</b> or <b>A, D</b> to move left and right.</li>
+    <li>On mobile, tap ◀ or ▶, or swipe left/right.</li>
+    <li>Dodge all glowing obstacles.</li>
+    <li>Your score increases the longer you escape!</li>
+    <li>Pause at any time via <b>⏸</b> in corner.</li>
+  </ul>
+  <button class="menu-btn" id="backBtn">Back</button>
+</div>
+<button id="pauseBtn" title="Pause" style="display:none;">⏸</button>
+<div id="pauseOverlay" style="display:none;flex;">
+  PAUSED<br>
+  <button class="menu-btn" id="resumeBtn" style="font-size:1.06em;margin-top:2.7em;">Resume</button>
+  <button class="menu-btn" id="homeBtn2" style="font-size:1.06em;">Home</button>
+</div>
+<div id="hud" style="display:none;"><span id="scoreVal">0</span></div>
+<canvas id="gameCanvas" width="448" height="536" style="display:none;"></canvas>
+<!-- Mobile controls -->
+<div id="mobileBtns" style="display:none;position:fixed;left:0;bottom:4vw;right:0;justify-content:center;z-index:26;">
+  <button class="menu-btn" style="padding:17px 30px;font-size:1.35em" id="leftBtn">◀</button>
+  <button class="menu-btn" style="padding:17px 30px;font-size:1.35em" id="rightBtn">▶</button>
+</div>
+<script>
+// PROPER LOADING: show loading, then show home
+setTimeout(()=>{
+  document.getElementById('loading').style.opacity='0';
+  setTimeout(()=>{
+    document.getElementById('loading').style.display='none';
+    document.getElementById('home').style.display='block';
+  },700);
+},1300);
+
+// All JS gameplay logic, unchanged in mechanics (see previous answers!)
+const home = document.getElementById('home');
+const howto = document.getElementById('howto');
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const pauseBtn = document.getElementById('pauseBtn');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const startGameBtn = document.getElementById('startGameBtn');
+const howBtn = document.getElementById('howBtn');
+const backBtn = document.getElementById('backBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const homeBtn2 = document.getElementById('homeBtn2');
+const hud = document.getElementById('hud');
+const scoreVal = document.getElementById('scoreVal');
+const leftBtn = document.getElementById('leftBtn');
+const rightBtn = document.getElementById('rightBtn');
+const mobileBtns = document.getElementById('mobileBtns');
+let req,player,obstacles,score,playing,paused,mobile;
+function showHome(){
+  home.style.display="block";canvas.style.display="none";
+  pauseBtn.style.display="none";hud.style.display="none";
+  pauseOverlay.style.display="none";mobileBtns.style.display="none";
+  howto.style.display="none";
+  cancelAnimationFrame(req);
+}
+function showHow(){home.style.display="none";howto.style.display="block";}
+function hideHow(){home.style.display="block";howto.style.display="none";}
+function resizeCanvas(){
+  let w = Math.min(window.innerWidth*0.97, 448), h = Math.min(window.innerHeight*0.72, 536);
+  canvas.width=w;canvas.height=h;
+}
+resizeCanvas();window.addEventListener("resize",resizeCanvas);
+function startGame(){
+  player={x:canvas.width/2,y:canvas.height-54,w:38,h:38,c:"#24fff7",dx:0};
+  obstacles=[];score=0;playing=true;paused=false;
+  pauseBtn.style.display="block";hud.style.display="block";
+  home.style.display="none";howto.style.display="none";canvas.style.display="block";
+  mobileBtns.style.display = mobile?"flex":"none";obsTimer=0;obsDelay=48;spd=5.09;
+  requestAnimationFrame(gameLoop);
+}
+function drawPlayer(){ctx.save();ctx.shadowColor="#0fffc6";ctx.shadowBlur=18;ctx.fillStyle=player.c;
+  ctx.fillRect(player.x-player.w/2,player.y-player.h/2,player.w,player.h);ctx.shadowBlur=0;ctx.restore();
+  ctx.strokeStyle="#fff7";ctx.lineWidth=2;ctx.strokeRect(player.x-player.w/2,player.y-player.h/2,player.w,player.h);}
+function drawObstacles(){
+  for(let o of obstacles){
+    ctx.save();ctx.shadowBlur=15;ctx.shadowColor="#11fff8";ctx.fillStyle="#1deaf4";
+    ctx.beginPath();ctx.roundRect(o.x,o.y,o.w,o.h,8);ctx.fill();ctx.shadowBlur=0;ctx.restore();
+    ctx.strokeStyle="#47fff3";ctx.lineWidth=2;ctx.strokeRect(o.x,o.y,o.w,o.h);
+  }
+}
+function spawnObstacle(){
+  let w = 38 + Math.random()*62, h = 21+ Math.random()*17;
+  let x = Math.random()*(canvas.width-w);obstacles.push({x:x,y:-h-5,w:w,h:h});
+}
+let obsTimer=0,obsDelay=48,spd=5.1;
+function gameLoop(){
+  if(!playing) return;if(paused) return;ctx.clearRect(0,0,canvas.width,canvas.height);
+  obsTimer++;if(obsTimer>=obsDelay){spawnObstacle();obsTimer=0;if(obsDelay>19) obsDelay-=0.14;spd+=0.012;}
+  for(let o of obstacles) o.y+=spd;obstacles = obstacles.filter(o=>o.y<canvas.height+44);
+  for(let o of obstacles){
+    if(o.x+o.w>player.x-player.w/2 && o.x<player.x+player.w/2&&o.y+o.h>player.y-player.h/2&&o.y<player.y+player.h/2){
+      playing=false;loseGame();return;
+    }
+  }
+  score+=1;
+  player.x+=player.dx;
+  if(player.x-player.w/2<6)player.x=player.w/2+6;
+  if(player.x+player.w/2>canvas.width-6)player.x=canvas.width-player.w/2-6;
+  drawPlayer();drawObstacles();
+  scoreVal.textContent=score;
+  req=requestAnimationFrame(gameLoop);
+}
+function loseGame(){
+  paused=true;pauseOverlay.style.display="flex";
+  pauseOverlay.innerHTML=`<div style="font-size:2.21em;margin-bottom:.8em;color:#ff775c;">GAME OVER<br></div>
+  <div style="font-size:1.12em;margin-bottom:1.3em;">Score: <b>${score}</b></div>
+  <button class="menu-btn" id="restartBtn2" style="font-size:1.08em;">Restart</button>
+  <button class="menu-btn" id="homeBtn" style="font-size:1.08em;">Home</button>`;
+  document.getElementById('restartBtn2').onclick=()=>{pauseOverlay.style.display="none";startGame();}
+  document.getElementById('homeBtn').onclick=showHome;
+}
+function doPause(){if(!playing)return;paused=true;pauseOverlay.style.display="flex";
+  pauseOverlay.innerHTML=`PAUSED<br>
+  <button class="menu-btn" id="resumeBtn2" style="font-size:1.06em;margin-top:2.2em;">Resume</button>
+  <button class="menu-btn" id="homeBtn3" style="font-size:1.06em;">Home</button>`;
+  document.getElementById('resumeBtn2').onclick=()=>{paused=false;pauseOverlay.style.display="none";requestAnimationFrame(gameLoop);}
+  document.getElementById('homeBtn3').onclick=showHome;
+}
+startGameBtn.onclick=startGame;howBtn.onclick=showHow;backBtn.onclick=hideHow;pauseBtn.onclick=doPause;
+resumeBtn.onclick=()=>{paused=false;pauseOverlay.style.display="none";requestAnimationFrame(gameLoop);}
+homeBtn2.onclick=showHome;
+mobile = /Android|iP(ad|hone|od)|Mobile|Tablet|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+document.addEventListener('keydown',function(e){
+  if(!playing||paused)return;
+  if(e.key=="ArrowLeft"||e.key.toLowerCase()=="a") player.dx=-8;
+  if(e.key=="ArrowRight"||e.key.toLowerCase()=="d") player.dx=8;
+  if(e.key==" "||e.key=="Escape") doPause();
+});
+document.addEventListener('keyup',function(e){
+  if(!playing||paused)return;
+  if(e.key=="ArrowLeft"||e.key.toLowerCase()=="a") if(player.dx<0) player.dx=0;
+  if(e.key=="ArrowRight"||e.key.toLowerCase()=="d") if(player.dx>0) player.dx=0;
+});
+if(mobile){
+  mobileBtns.style.display="flex";
+  leftBtn.ontouchstart=()=>{player.dx=-8;}
+  leftBtn.ontouchend=()=>{if(player.dx<0)player.dx=0;}
+  rightBtn.ontouchstart=()=>{player.dx=8;}
+  rightBtn.ontouchend=()=>{if(player.dx>0)player.dx=0;}
+  let touchX=null;
+  canvas.ontouchstart=function(e){if(e.targetTouches.length==1) touchX=e.targetTouches[0].clientX;}
+  canvas.ontouchmove=function(e){if(e.targetTouches.length==1&&touchX!==null){
+    let dx = e.targetTouches[0].clientX-touchX;
+    if(Math.abs(dx)>30){player.dx=dx>0?8:-8;}else{player.dx=0;}
+  }}
+  canvas.ontouchend=function(){player.dx=0;touchX=null;}
+}
+showHome();
+</script>
+</body>
+</html>
